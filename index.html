@@ -18,7 +18,7 @@
             id="usernameInput"
             placeholder="Input Username"
           />
-          <select name="" id="levelInput" class="input">
+          <select name="level" id="levelInput" class="input">
             <option value="" disabled selected>Select Level</option>
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
@@ -75,9 +75,9 @@
         <div class="gameBoard">
           <div class="gamePlay"></div>
           <div class="hud">
-            <h4>Player Name</h4>
-            <h4>Score : <span class="scoreHUD">0</span></h4>
-            <h4>Time : <span class="timeHUD">00:00</span></h4>
+            <h4><span id="nameHUD"></span></h4>
+            <h4>Score : <span id="scoreHUD">0</span></h4>
+            <h4>Time : <span id="timeHUD">00:00</span></h4>
           </div>
         </div>
 

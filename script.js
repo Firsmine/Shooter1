@@ -3,6 +3,8 @@ const btnInstruction = document.getElementById("btnInstruction");
 const btnClose = document.getElementById("btnClose");
 const usernameInput = document.getElementById("usernameInput");
 const levelInput = document.getElementById("levelInput");
+const selectGun = document.querySelectorAll("input[name='gun']");
+const selectTarget = document.querySelectorAll("input[name='target']");
 
 const gameState = {
   username: "",
@@ -26,6 +28,53 @@ function formatTime(secondsTotal) {
   const displayMinutes = minutes.toString().padStart(2, "0");
   const displaySeconds = seconds.toString().padStart(2, "0");
   return `${displayMinutes}:${displaySeconds}`;
+}
+function timer(options = {}) {
+  let elapsedTime = options.MAX_TIMER,
+    element = options.ELEMENT,
+    timerInterval = null;
+  function updateDisplay() {
+    const totalSeconds = Math.ceil(elapsedTime / 100);
+    gameState.timer = totalSeconds;
+    const formattedTime = formatTime(totalSeconds);
+    element.forEach((el) => (el.textContent = formattedTime));
+  }
+  function startTimer() {
+    if (timerInterval === null) {
+      timerInterval = setInterval(() => {
+        elapsedTime--;
+        updateDisplay();
+        if (elapsedTime <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          elapsedTime = 0;
+          updateDisplay();
+          options.onCompleted;
+        }
+      }, 10);
+    }
+  }
+  startTimer();
+  return {
+    reduced: (seconds) => {
+      elapsedTime -= seconds * 100;
+      if (elapsedTime <= 0) elapsedTime = 0;
+      updateDisplay();
+    },
+    stop: () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    },
+    resume: () => {
+      if (timerInterval === null) startTimer();
+    },
+    reset: () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      elapsedTime = options.MAX_TIMER;
+      updateDisplay();
+    },
+  };
 }
 function saveScore() {
   const history = JSON.parse(localStorage.getItem("shooter_history")) || [];
@@ -76,16 +125,35 @@ btnClose.addEventListener("click", function () {
   closeScreen("instructionScreen");
 });
 btnPlay.disabled = true;
-usernameInput.addEventListener("input", function () {
-  btnPlay.disabled = usernameInput.value.trim() === "";
+usernameInput.oninput = (e) => {
+  const username = e.target.value.trim();
+  gameState["username"] = username;
+};
+levelInput.onchange = (e) => {
+  const target = e.target.value;
+  gameState["level"] = target;
+};
+selectGun.forEach((gun) => {
+  gun.onchange = (e) => {
+    const { checked, value } = e.target;
+    if (checked) {
+      gameState["gun"] = value;
+    }
+  };
+});
+selectTarget.forEach((target) => {
+  target.onchange = (e) => {
+    const { checked, value } = e.target;
+    if (checked) {
+      gameState["target"] = value;
+    }
+  };
 });
 btnPlay.addEventListener("click", function () {
   if (usernameInput.value.trim() === "") {
     alert("Enter your name first!");
     return;
   }
-  gameState.username = usernameInput.value.trim();
-  gameState.level = levelInput.value;
   btnPlay.disabled = true;
   loadCountdown();
 });
@@ -108,4 +176,259 @@ function loadGame() {
   showScreen("gameScreen", "flex");
   closeScreen("homeScreen");
   closeScreen("countPopup");
+}
+
+function initGameplay() {
+  const playerName = document.getElementById("nameHUD"),
+    playerScore = document.getElementById("scoreHUD"),
+    playerTime = document.getElementById("timeHUD"),
+    timerLevel =
+      gameState["level"] === "hard"
+        ? 30
+        : gameState["level"] === "medium"
+          ? 20
+          : 15,
+    timer = gameTimer({
+      MAX_TIMER: timerLevel * 100,
+      ELEMENT: playerTime,
+      onCompleted: () => {
+        showScreen("gameOverPopup");
+        overGame();
+      },
+    });
+  gameState["score"] = 0;
+  gameState["status"] = "isPlaying";
+  playerName.textContent = gameState["username"];
+  playerScore.textContent = "0";
+
+  const canvas = document.getElementById("gamePlay"),
+    ctx = canvas.getContext("2d"),
+    canvasW = canvas.width,
+    canvasH = canvas.height;
+  let targetImage = new Image(),
+    gunImage = new Image();
+
+  function fetchImage() {
+    targetImage.src = `/assets/${gameState["target"]}.png`;
+    gunImage.src = `/assets/${gameState["gun"]}.png`;
+  }
+  fetchImage();
+
+  gameState.mouseX = canvasW / 2;
+  gameState.mouseY = canvasH / 2;
+  const targets = [],
+    targetW = 100,
+    targetH = 100,
+    gap = 20,
+    gunH = 200,
+    gunW = 300;
+
+  function drawTarget() {
+    targets.forEach((target) => {
+      if (target.scale < 1) target.scale += 0.07;
+      if (target.scale > 1) target.scale = 1;
+      const curW = targetW * target.scale;
+      const curH = targetH * target.scale;
+      ctx.drawImage(
+        targetImage,
+        target.x + (targetW - curW) / 2,
+        target.y + (targetH - curH) / 2,
+        curW,
+        curH,
+      );
+    });
+  }
+  function drawGun() {
+    if (gameState.gunAnimY > 0) gameState.gunAnimY -= 5;
+    const targetGunX = gameState.mouseX - gunW / 2;
+    ctx.drawImage(
+      gunImage,
+      targetGunX,
+      canvasH - gunH + gameState.gunAnimY,
+      gunW,
+      gunH,
+    );
+  }
+  function drawPointer() {
+    ctx.beginPath();
+    ctx.arc(gameState.mouseX, gameState.mouseY, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = "red";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.closePath();
+  }
+  let targetInterval = null;
+  function spawnTarget() {
+    const attempts = 30;
+    for (let i = 0; i < attempts; i++) {
+      const x = Math.random() * (canvasW - targetW - gap * 2) + gap,
+        y = Math.random() * (canvasH - targetH - gunH - gap * 2) + gap;
+
+      let collisionScore = 0;
+      targets.forEach((target) => {
+        const isCollision =
+          x < target.x + targetW + gap &&
+          x + targetW + gap > target.x &&
+          y < target.y + targetH + gap &&
+          y + targetH + gap > target.y;
+        if (!isCollision) collisionScore++;
+      });
+      if (collisionScore === targets.length) {
+        target.push({
+          x: x,
+          y: y,
+          width: targetW,
+          height: targetH,
+          scale: 0,
+          hit: false,
+        });
+        return;
+      }
+    }
+  }
+  function firstSpawnTarget() {
+    targets.length = 0;
+    for (let i = 0; i < 3; i++) spawnTarget();
+  }
+  firstSpawnTarget();
+  function startSpawnTarget() {
+    if (targetInterval === null)
+      targetInterval = setInterval(spawnTarget, 1000);
+  }
+  function stopSpawnTarget() {
+    clearInterval(targetInterval);
+    targetInterval = null;
+  }
+  let animationFrameId = null;
+  function render() {
+    ctx.clearRect(0, 0, canvasW, canvasH);
+    drawTarget();
+    drawGun();
+    drawPointer();
+    playerScore.textContent = gameState["score"];
+    animationFrameId = requestAnimationFrame(render);
+  }
+  canvas.onmousemove = (e) => {
+    if (gameState.status !== "isPlaying") return;
+    let hitAny = false;
+    for (let i = targets.length - 1; i >= 0; i--) {
+      const target = target[i];
+      const checkHit =
+        gameState.mouseX > target.x &&
+        gameState.mouseX < target.x + target.width &&
+        gameState.mouseY > target.y &&
+        gameState.mouseY < target.y + target.height;
+      if (checkHit) {
+        target.splice(i, 1);
+        gameState["score"]++;
+        hitAny = true;
+        break;
+      }
+    }
+    if (!hitAny && targets.length > 0) {
+      timer.reduced(5);
+    }
+  };
+  function startGame() {
+    render();
+    startSpawnTarget();
+    timer.resume();
+  }
+  function overGame() {
+    gameState.status = "gameover";
+    cancelAnimationFrame(animationFrameId);
+    stopSpawnTarget();
+    timer.stop();
+  }
+  function pauseGame() {
+    gameState.status = "paused";
+    stopSpawnTarget();
+    timer.stop();
+  }
+  startGame();
+
+  btnRestarts.forEach((btn) => {
+    btn.onclick = () => {
+      closePopup("pause");
+      closePopup("gameOver");
+      overGame();
+      timer.reset();
+      clearActiveScreen("countdownScreen", false);
+      showCountdown(() => {
+        clearActiveScreen("gameScreen");
+        initGameplay();
+      });
+    };
+  });
+  btnContinue.onclick = () => {
+    closePopup("pause");
+    showCountdown(() => {
+      gameState.status = "isPlaying";
+      startGame();
+    });
+  };
+  btnHome.onclick = () => {
+    closePopup("gameOver");
+    gameState.status = "welcome";
+    clearActiveScreen("welcomeScreen");
+  };
+  btnHistory.onclick = () => {
+    readData();
+  };
+  btnScore.onclick = () => {
+    saveScore();
+  };
+  document.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      if (gameState.status === "isPlaying") {
+        showPopup("pause");
+        document
+          .querySelectorAll("#pause .playerScore")
+          .forEach((el) => (el.textContent = gameState.score));
+        document
+          .querySelectorAll("#pause .playerName")
+          .forEach((el) => (el.textContent = gameState.username));
+        pauseGame();
+      } else if (gameState.status === "paused") {
+        btnContinue.click();
+      }
+    }
+    if (e.key === " " || e.key === "Spacebar") {
+      if (gameState.status === "isPlaying") {
+        e.preventDefault();
+        gameState.gun = gameState.gun === "gun1" ? "gun2" : "gun1";
+        gameState.gunAnimY = 60;
+        fetchImage();
+      }
+    }
+  };
+
+  const selectSortBy = document.getElementById("lbSort"),
+    leaders = document.getElementById("leaderboard");
+  function updateLeaderboards() {
+    const storedData = JSON.parse(localStorage.getItem("shooter_history"));
+    if (storedData) {
+      const sortBy = selectSortBy.value;
+      if (sortBy === "score") {
+        storedData.sort((a, b) => b.score - a.score);
+      } else if (sortBy === "latest") {
+        storedData.sort((a, b) => b.date - a.date);
+      }
+      leaders.innerHTML = "";
+      storedData.forEach((date) => {
+        const detail = document.createElement("div");
+        detail.className = "detail";
+        detail.innerHTML = `           
+                    <div class="info">
+                        <strong>Name : <span>${data.username}</span></strong>
+                        <i>Score : <span>${data.score}</span></i>
+                        </div>
+                    <button id="${data.username}" class="infobtn"><i>Detail</i></button>
+                    <hr>`;
+        leaders.append(detail);
+      });
+    }
+  }
+  updateLeaderboards();
+  selectedSortBy.onchange = updateLeaderboards;
 }
