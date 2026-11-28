@@ -51,9 +51,7 @@
 
           <div class="buttons">
             <button class="btn green" id="btnPlay">Play Game</button>
-            <button class="btn chocolate" id="btnInstruction">
-              Instruction
-            </button>
+            <button class="btn yellow" id="btnInstruction">Instruction</button>
           </div>
         </div>
 
@@ -83,14 +81,56 @@
 
         <div class="leaderBoard">
           <h2>LEADERBOARD</h2>
-          <select name="" id="lbFilter" class="lbFilter">
+          <select name="" id="lbSort" class="lbSort">
             <option value="byScore">Sort By Score</option>
-            <option value="byTime">Sort By Time</option>
+            <option value="byLatest">Sort By Latest</option>
           </select>
           <table class="leaderboard">
             <tr id="leaderboard"></tr>
           </table>
         </div>
+      </div>
+
+      <div class="popup" id="pausePopup">
+        <h2>Game Paused</h2>
+        <p>Press escape or continue button to continue</p>
+        <button class="btn green" id="btnContinue">Continue</button>
+      </div>
+
+      <div class="popup" id="gameOverPopup">
+        <h2>Game Over!</h2>
+        <h3>Player Name : <span id="playerNameGO"></span></h3>
+        <h3>Score : <span id="scoreGO"></span></h3>
+        <div class="buttons">
+          <button class="btn yellow" id="btnRestart">Restart</button>
+          <button class="btn green" id="btnHome">Home</button>
+        </div>
+        <div class="buttons">
+          <button class="btn yellow" id="btnMatchHistory">Match History</button>
+          <button class="btn green" id="btnSaveScore">Save Score</button>
+        </div>
+      </div>
+
+      <div class="popup" id="matchHistoryPopup">
+        <h2>Match History</h2>
+        <select name="" id="MatchSort" class="marchSort">
+          <option value="byScore">Sort By Score</option>
+          <option value="byLatest">Sort By Latest</option>
+        </select>
+        <table class="leaderboard" id="leaderboardTable">
+          <tr>
+            <th>No</th>
+            <th>Player Name</th>
+            <th>Score</th>
+          </tr>
+          <tr>
+            <tbody id="leaderboardData"></tbody>
+          </tr>
+        </table>
+      </div>
+
+      <div class="popup" id="countPopup">
+        <span id="count">3</span>
       </div>
     </div>
   </body>
