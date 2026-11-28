@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shooter</title>
+  </head>
+  <body>
+    <div class="container">
+      <div class="homeScreen" id="homeScreen">
+        <div class="welcomeScreen" id="welcomeScreen">
+          <img src="assets/shooter.png" alt="shooter" class="logo" />
+
+          <input
+            type="text"
+            class="input"
+            id="usernameInput"
+            placeholder="Input Username"
+          />
+          <select name="" id="difficultyInput" class="input">
+            <option value="" disabled selected>Select Level</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <div class="options">
+            <div class="selection">
+              <img src="assets/gun1.png" alt="gun1" />
+              <input type="radio" name="" id="gun1" />
+            </div>
+            <div class="selection">
+              <img src="assets/gun2.png" alt="gun2" />
+              <input type="radio" name="" id="gun2" />
+            </div>
+          </div>
+          <div class="options">
+            <div class="selection">
+              <img src="assets/target1.png" alt="target1" />
+              <input type="radio" name="" id="target1" />
+            </div>
+            <div class="selection">
+              <img src="assets/target2.png" alt="target2" />
+              <input type="radio" name="" id="target2" />
+            </div>
+            <div class="selection">
+              <img src="assets/target3.png" alt="target3" />
+              <input type="radio" name="" id="target3" />
+            </div>
+          </div>
+
+          <div class="buttons">
+            <button class="btn green" id="btnPlay">Play Game</button>
+            <button class="btn chocolate" id="btnInstruction">
+              Instruction
+            </button>
+          </div>
+        </div>
+
+        <div class="instructionScreen" id="instructionScreen">
+          <div class="head">
+            <h1>How to play game</h1>
+            <button class="btnClose" id="btnClose">X</button>
+          </div>
+          <ol class="instructions">
+            <li>Input username</li>
+            <li>Point the pointer at the target</li>
+            <li>Click to shoot</li>
+            <li>Get as many points as possible</li>
+            <li>Enjoy!</li>
+          </ol>
+        </div>
+      </div>
+      <div class="gameScreen" id="gameScreen">
+        <div class="gameBoard">
+          <div class="gamePlay"></div>
+          <div class="hud">
+            <h4>Player Name</h4>
+            <h4>Score : <span class="scoreHUD">0</span></h4>
+            <h4>Time : <span class="timeHUD">00:00</span></h4>
+          </div>
+        </div>
+
+        <div class="leaderBoard">
+          <h2>LEADERBOARD</h2>
+          <select name="" id="lbFilter" class="lbFilter">
+            <option value="byScore">Sort By Score</option>
+            <option value="byTime">Sort By Time</option>
+          </select>
+          <table class="leaderboard">
+            <tr id="leaderboard"></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
