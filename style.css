@@ -23,12 +23,60 @@ body {
 
 .popup {
   display: none;
+  background: rgba(0, 0, 0, 0.9);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  z-index: 100;
+  position: absolute;
+  inset: 0;
+  color: white;
+  width: 1000;
+  height: 600;
 }
+.popup h1 {
+  font-size: 5rem;
+}
+
 .instructionScreen {
   display: none;
+  background: rgba(0, 0, 0, 0.9);
+  padding: 4rem 2rem;
+  height: 600px;
+  width: 30vw;
+  text-align: left;
+  color: white;
 }
+.head {
+  display: flex;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+.btnClose {
+  background: red;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 800;
+  border: none;
+  border-radius: 5px;
+}
+.instructions {
+  margin-left: 1rem;
+  font-size: 1.2rem;
+}
+li {
+  margin-bottom: 0.5rem;
+}
+
 .gameScreen {
   display: none;
+}
+.homeScreen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 .welcomeScreen {
   display: flex;
@@ -75,9 +123,48 @@ body {
   font-size: 1rem;
   font-weight: 600;
 }
+.btn:disabled {
+  opacity: 50%;
+}
 .btn.green {
   background: green;
 }
 .btn.yellow {
   background: darkgoldenrod;
+}
+
+.gameScreen {
+  display: none;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+.gameBoard {
+  background-image: url(assets/background.jpg);
+  width: 800px;
+  height: 600px;
+}
+.hud {
+  display: flex;
+  justify-content: space-between;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 1rem;
+  padding: 0.5rem 2rem;
+}
+.leaderBoard {
+  display: flex;
+  flex-direction: column;
+  background: #111;
+  color: white;
+  height: 600px;
+  width: 200px;
+  padding: 1rem 0;
+  align-items: center;
+}
+.lbSort {
+  width: 180px;
+  height: 30px;
+  margin: 1rem 0;
+  padding: 0 10px;
 }

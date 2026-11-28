@@ -18,7 +18,7 @@
             id="usernameInput"
             placeholder="Input Username"
           />
-          <select name="" id="difficultyInput" class="input">
+          <select name="" id="levelInput" class="input">
             <option value="" disabled selected>Select Level</option>
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
@@ -56,7 +56,7 @@
           </div>
         </div>
 
-        <div class="instructionScreen" id="instructionScreen">
+        <div class="instructionScreen popup" id="instructionScreen">
           <div class="head">
             <h1>How to play game</h1>
             <button class="btnClose" id="btnClose">X</button>
@@ -70,6 +70,7 @@
           </ol>
         </div>
       </div>
+
       <div class="gameScreen" id="gameScreen">
         <div class="gameBoard">
           <div class="gamePlay"></div>
@@ -113,7 +114,7 @@
       </div>
 
       <div class="popup" id="matchHistoryPopup">
-        <h2>Match History</h2>
+        <h2 id="titleLB">Match History</h2>
         <select name="" id="MatchSort" class="marchSort">
           <option value="byScore">Sort By Score</option>
           <option value="byLatest">Sort By Latest</option>
@@ -131,7 +132,7 @@
       </div>
 
       <div class="popup" id="countPopup">
-        <span id="count">3</span>
+        <h1><span id="count">3</span></h1>
       </div>
     </div>
     <script src="script.js"></script>
