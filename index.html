@@ -73,7 +73,12 @@
 
       <div class="gameScreen" id="gameScreen">
         <div class="gameBoard">
-          <div class="gamePlay"></div>
+          <canvas
+            class="gamePlay"
+            id="gamePlay"
+            width="800"
+            height="600"
+          ></canvas>
           <div class="hud">
             <h4><span id="nameHUD"></span></h4>
             <h4>Score : <span id="scoreHUD">0</span></h4>
@@ -97,6 +102,7 @@
         <h2>Game Paused</h2>
         <p>Press escape or continue button to continue</p>
         <button class="btn green" id="btnContinue">Continue</button>
+        <button class="btn yellow" id="btnRestart">Continue</button>
       </div>
 
       <div class="popup" id="gameOverPopup">
@@ -104,7 +110,7 @@
         <h3>Player Name : <span id="playerNameGO"></span></h3>
         <h3>Score : <span id="scoreGO"></span></h3>
         <div class="buttons">
-          <button class="btn yellow" id="btnRestart">Restart</button>
+          <button class="btn yellow" id="btnRestartOver">Restart</button>
           <button class="btn green" id="btnHome">Home</button>
         </div>
         <div class="buttons">
@@ -115,7 +121,7 @@
 
       <div class="popup" id="matchHistoryPopup">
         <h2 id="titleLB">Match History</h2>
-        <select name="" id="MatchSort" class="marchSort">
+        <select name="" id="MatchSort" class="matchSort">
           <option value="byScore">Sort By Score</option>
           <option value="byLatest">Sort By Latest</option>
         </select>
@@ -129,6 +135,7 @@
             <tbody id="leaderboardData"></tbody>
           </tr>
         </table>
+        <button class="btn green" id="btnHomeLB">Home</button>
       </div>
 
       <div class="popup" id="countPopup">

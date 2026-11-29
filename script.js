@@ -5,6 +5,11 @@ const usernameInput = document.getElementById("usernameInput");
 const levelInput = document.getElementById("levelInput");
 const selectGun = document.querySelectorAll("input[name='gun']");
 const selectTarget = document.querySelectorAll("input[name='target']");
+const btnContinue = document.getElementById("btnContinue");
+const btnHome = document.querySelectorAll("#btnHome, #btnHomeLB");
+const btnMatchHistory = document.getElementById("btnMatchHistory");
+const btnSaveScore = document.getElementById("btnSaveScore");
+const btnRestart = document.querySelectorAll("#btnRestart, #btnRestartOver");
 
 const gameState = {
   username: "",
@@ -29,15 +34,14 @@ function formatTime(secondsTotal) {
   const displaySeconds = seconds.toString().padStart(2, "0");
   return `${displayMinutes}:${displaySeconds}`;
 }
-function timer(options = {}) {
+function createTimer(options = {}) {
   let elapsedTime = options.MAX_TIMER,
     element = options.ELEMENT,
     timerInterval = null;
   function updateDisplay() {
-    const totalSeconds = Math.ceil(elapsedTime / 100);
-    gameState.timer = totalSeconds;
-    const formattedTime = formatTime(totalSeconds);
-    element.forEach((el) => (el.textContent = formattedTime));
+    gameState.timer = elapsedTime;
+    const formattedTime = formatTime(elapsedTime);
+    element.textContent = formattedTime;
   }
   function startTimer() {
     if (timerInterval === null) {
@@ -49,17 +53,23 @@ function timer(options = {}) {
           timerInterval = null;
           elapsedTime = 0;
           updateDisplay();
-          options.onCompleted;
+          options.onCompleted?.();
         }
-      }, 10);
+      }, 1000);
     }
   }
-  startTimer();
   return {
+    start: startTimer,
     reduced: (seconds) => {
-      elapsedTime -= seconds * 100;
-      if (elapsedTime <= 0) elapsedTime = 0;
-      updateDisplay();
+      elapsedTime -= seconds;
+      if (elapsedTime <= 0) {
+        elapsedTime = 0;
+        stop();
+        updateDisplay();
+        options.onCompleted?.();
+      } else {
+        updateDisplay();
+      }
     },
     stop: () => {
       clearInterval(timerInterval);
@@ -91,11 +101,13 @@ function saveScore() {
 function readData() {
   const history = JSON.parse(localStorage.getItem("shooter_history")) || [];
   if (history.length === 0) {
-    showScreen("matchHistoryPopup");
-    const title = document.getElementById("titleLB");
-    title.innerText = "There's no match history";
+    showScreen("matchHistoryPopup", "flex");
+    const tableBody = document.getElementById("leaderboardData");
+    tableBody.innerHTML = "";
+    document.getElementById("titleLB").innerText = "There's no match history";
+    return;
   } else {
-    showScreen("matchHistoryPopup");
+    showScreen("matchHistoryPopup", "flex");
     const tableBody = document.getElementById("leaderboardData");
     tableBody.innerHTML = "";
     history.forEach((player, index) => {
@@ -103,8 +115,9 @@ function readData() {
       row.innerHTML = `
       <td>#${index + 1}</td>
       <td>${player.username}</td>
-      <td>${player.player}</td>
+      <td>${player.score}</td>
       `;
+      tableBody.appendChild(row);
     });
   }
 }
@@ -126,6 +139,7 @@ btnClose.addEventListener("click", function () {
 });
 btnPlay.disabled = true;
 usernameInput.oninput = (e) => {
+  btnPlay.disabled = usernameInput.value.trim() === "";
   const username = e.target.value.trim();
   gameState["username"] = username;
 };
@@ -155,20 +169,22 @@ btnPlay.addEventListener("click", function () {
     return;
   }
   btnPlay.disabled = true;
-  loadCountdown();
+  loadCountdown(loadGame);
 });
 
-function loadCountdown() {
+function loadCountdown(callback) {
   showScreen("countPopup", "flex");
   countdown = 3;
   clearInterval(countInterval);
+  const countDisplay = document.getElementById("count");
+  countDisplay.innerText = countdown;
   countInterval = setInterval(() => {
     countdown--;
-    const countDisplay = document.getElementById("count");
     countDisplay.innerText = countdown;
     if (countdown === 0) {
       clearInterval(countInterval);
-      loadGame();
+      closeScreen("countPopup");
+      if (callback) callback();
     }
   }, 1000);
 }
@@ -176,6 +192,7 @@ function loadGame() {
   showScreen("gameScreen", "flex");
   closeScreen("homeScreen");
   closeScreen("countPopup");
+  initGameplay();
 }
 
 function initGameplay() {
@@ -183,16 +200,16 @@ function initGameplay() {
     playerScore = document.getElementById("scoreHUD"),
     playerTime = document.getElementById("timeHUD"),
     timerLevel =
-      gameState["level"] === "hard"
+      gameState["level"] === "easy"
         ? 30
         : gameState["level"] === "medium"
           ? 20
           : 15,
-    timer = gameTimer({
-      MAX_TIMER: timerLevel * 100,
+    timer = createTimer({
+      MAX_TIMER: timerLevel,
       ELEMENT: playerTime,
       onCompleted: () => {
-        showScreen("gameOverPopup");
+        showScreen("gameOverPopup", "flex");
         overGame();
       },
     });
@@ -213,7 +230,6 @@ function initGameplay() {
     gunImage.src = `/assets/${gameState["gun"]}.png`;
   }
   fetchImage();
-
   gameState.mouseX = canvasW / 2;
   gameState.mouseY = canvasH / 2;
   const targets = [],
@@ -274,7 +290,7 @@ function initGameplay() {
         if (!isCollision) collisionScore++;
       });
       if (collisionScore === targets.length) {
-        target.push({
+        targets.push({
           x: x,
           y: y,
           width: targetW,
@@ -293,7 +309,7 @@ function initGameplay() {
   firstSpawnTarget();
   function startSpawnTarget() {
     if (targetInterval === null)
-      targetInterval = setInterval(spawnTarget, 1000);
+      targetInterval = setInterval(spawnTarget, 3000);
   }
   function stopSpawnTarget() {
     clearInterval(targetInterval);
@@ -309,33 +325,38 @@ function initGameplay() {
     animationFrameId = requestAnimationFrame(render);
   }
   canvas.onmousemove = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    gameState.mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+    gameState.mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+  };
+  canvas.onclick = () => {
     if (gameState.status !== "isPlaying") return;
     let hitAny = false;
     for (let i = targets.length - 1; i >= 0; i--) {
-      const target = target[i];
+      const target = targets[i];
       const checkHit =
-        gameState.mouseX > target.x &&
-        gameState.mouseX < target.x + target.width &&
-        gameState.mouseY > target.y &&
-        gameState.mouseY < target.y + target.height;
+        gameState.mouseX >= target.x &&
+        gameState.mouseX <= target.x + target.width &&
+        gameState.mouseY >= target.y &&
+        gameState.mouseY <= target.y + target.height;
       if (checkHit) {
-        target.splice(i, 1);
-        gameState["score"]++;
+        targets.splice(i, 1);
+        gameState.score++;
         hitAny = true;
         break;
       }
     }
-    if (!hitAny && targets.length > 0) {
+    if (!hitAny) {
       timer.reduced(5);
     }
   };
   function startGame() {
     render();
     startSpawnTarget();
-    timer.resume();
+    timer.start();
   }
   function overGame() {
-    gameState.status = "gameover";
+    gameState.status = "gameOver";
     cancelAnimationFrame(animationFrameId);
     stopSpawnTarget();
     timer.stop();
@@ -346,48 +367,51 @@ function initGameplay() {
     timer.stop();
   }
   startGame();
-
-  btnRestarts.forEach((btn) => {
+  btnRestart.forEach((btn) => {
     btn.onclick = () => {
-      closePopup("pause");
-      closePopup("gameOver");
+      closeScreen("pausePopup");
+      closeScreen("gameOverPopup");
       overGame();
       timer.reset();
-      clearActiveScreen("countdownScreen", false);
-      showCountdown(() => {
-        clearActiveScreen("gameScreen");
-        initGameplay();
+      gameState.score = 0;
+      gameState.status = "countdown";
+      loadCountdown(() => {
+        loadGame();
       });
     };
   });
   btnContinue.onclick = () => {
-    closePopup("pause");
-    showCountdown(() => {
+    closeScreen("pausePopup");
+    loadCountdown(() => {
       gameState.status = "isPlaying";
-      startGame();
+      render();
+      timer.resume();
+      startSpawnTarget();
     });
   };
-  btnHome.onclick = () => {
-    closePopup("gameOver");
-    gameState.status = "welcome";
-    clearActiveScreen("welcomeScreen");
-  };
-  btnHistory.onclick = () => {
+  btnHome.forEach((btn) => {
+    btn.onclick = () => {
+      overGame();
+      closeScreen("gameOverPopup");
+      closeScreen("pausePopup");
+      closeScreen("gameScreen");
+      closeScreen("matchHistoryPopup");
+      gameState.status = "welcome";
+      btnPlay.disabled = usernameInput.value.trim() === "";
+      showScreen("homeScreen", "flex");
+    };
+  });
+  btnMatchHistory.onclick = () => {
+    showScreen("matchHistoryPopup", "flex");
     readData();
   };
-  btnScore.onclick = () => {
+  btnSaveScore.onclick = () => {
     saveScore();
   };
   document.onkeydown = (e) => {
     if (e.key === "Escape") {
       if (gameState.status === "isPlaying") {
-        showPopup("pause");
-        document
-          .querySelectorAll("#pause .playerScore")
-          .forEach((el) => (el.textContent = gameState.score));
-        document
-          .querySelectorAll("#pause .playerName")
-          .forEach((el) => (el.textContent = gameState.username));
+        showScreen("pausePopup", "flex");
         pauseGame();
       } else if (gameState.status === "paused") {
         btnContinue.click();
@@ -402,33 +426,33 @@ function initGameplay() {
       }
     }
   };
+}
 
-  const selectSortBy = document.getElementById("lbSort"),
-    leaders = document.getElementById("leaderboard");
-  function updateLeaderboards() {
-    const storedData = JSON.parse(localStorage.getItem("shooter_history"));
-    if (storedData) {
-      const sortBy = selectSortBy.value;
-      if (sortBy === "score") {
-        storedData.sort((a, b) => b.score - a.score);
-      } else if (sortBy === "latest") {
-        storedData.sort((a, b) => b.date - a.date);
-      }
-      leaders.innerHTML = "";
-      storedData.forEach((date) => {
-        const detail = document.createElement("div");
-        detail.className = "detail";
-        detail.innerHTML = `           
+const selectSortBy = document.getElementById("lbSort"),
+  leaders = document.getElementById("leaderboard");
+function updateLeaderboards() {
+  const storedData = JSON.parse(localStorage.getItem("shooter_history"));
+  if (storedData) {
+    const sortBy = selectSortBy.value;
+    if (sortBy === "score") {
+      storedData.sort((a, b) => b.score - a.score);
+    } else if (sortBy === "latest") {
+      storedData.sort((a, b) => b.date - a.date);
+    }
+    leaders.innerHTML = "";
+    storedData.forEach((data) => {
+      const detail = document.createElement("div");
+      detail.className = "detail";
+      detail.innerHTML = `           
                     <div class="info">
-                        <strong>Name : <span>${data.username}</span></strong>
-                        <i>Score : <span>${data.score}</span></i>
-                        </div>
+                      <strong>Name : <span>${data.username}</span></strong>
+                      <i>Score : <span>${data.score}</span></i>
+                    </div>
                     <button id="${data.username}" class="infobtn"><i>Detail</i></button>
                     <hr>`;
-        leaders.append(detail);
-      });
-    }
+      leaders.append(detail);
+    });
   }
-  updateLeaderboards();
-  selectedSortBy.onchange = updateLeaderboards;
 }
+updateLeaderboards();
+selectSortBy.onchange = updateLeaderboards;
